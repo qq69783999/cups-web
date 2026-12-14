@@ -165,6 +165,7 @@ All routes have the `/api` prefix. Protected routes use `RequireSession` and `Va
 | GET | `/api/print-presets` | List the caller's presets (issue #128). Guests receive 403. |
 | POST | `/api/print-presets` | Create `{name, settings}`. Duplicate names return 409. Limit 20 per user. |
 | PUT/DELETE | `/api/print-presets/{id}` | Owner-only rename, overwrite of optional fields, or deletion |
+| GET | `/api/print-default` | Return `{preset}`, including for guests. `preset` is `null` when no default is configured. |
 
 #### Asynchronous scan jobs (issue #111)
 
@@ -203,6 +204,7 @@ Each item contains `name`, `uri`, `info`, `location`, and `makeAndModel`. `info`
 | PUT/DELETE | `/api/admin/users/{id}` | Update or delete users except the protected `admin` |
 | GET | `/api/admin/print-records` | Site-wide print records |
 | GET/PUT | `/api/admin/settings` | System settings |
+| PUT | `/api/admin/print-default` | Send `{presetId}` to set your own preset as the site default, or `0` to clear it. |
 | POST | `/api/admin/cleanup` | Manual cleanup |
 | GET | `/api/admin/drivers` | Driver list and status |
 | POST | `/api/admin/drivers/install` | Asynchronous install. Returns `202` and `jobId`. |
@@ -260,7 +262,9 @@ Each `customDebs[]` item is an informational `CustomDebPackage` with `filename`,
 | Field | Type | Purpose |
 | --- | --- | --- |
 | `file` | file | File to print |
-| `printer` | string | Printer URI |
+| `files` | file, repeatable | Upload 1–100 photos. Use either `file` or `files`. |
+| `preset_name` | string | Optional name of a preset owned by the current account. See the [rules and examples](docs/en/print-preset-api.md). |
+| `printer` | string | Printer URI. Can come from the preset's `printerUri`. |
 | `sides` | `one-sided` / `two-sided-long-edge` / `two-sided-short-edge` | Simplex, long-edge duplex, or short-edge duplex. Takes precedence over `duplex`. |
 | `duplex` | `"true"` / `"false"` | Compatibility field. Without `sides`, true means long-edge duplex. |
 | `color` | `"true"` / `"false"` | Color output |
@@ -272,10 +276,17 @@ Each `customDebs[]` item is an informational `CustomDebPackage` with `filename`,
 | `media_source` | string | Input tray. Omit `auto`. |
 | `print_scaling` | `auto` / `auto-fit` / `fit` / `fill` / `none` / numeric `10`–`400` | Scaling. A number is a custom percentage. |
 | `page_range` | string | Page range |
-| `page_set` | `all` / `odd` / `even` | Page subset. Omit `all`. |
+| `page_set` | `all` / `odd` / `even` / `even-reverse` | Page subset. Omit `all`. |
 | `mirror` | `"true"` / `"false"` | Mirror output |
+| `invert` | `"true"` / `"false"` | Invert photo colors |
 | `compress_images` | `"true"` / `"false"` | Opt-in image compression during conversion. Each encoded image is at most 800,000 bytes. |
-| `number_up` | `1`–`16` | N-up. Omit `1`. |
+| `photo_date_watermark` | `"true"` / `"false"` | Photo date watermark |
+| `watermark_text` | string | Text watermark. An empty string clears the inherited watermark. |
+| `allow_font_fallback` | `"true"` / `"false"` | Allow font fallback for this request. System settings can also enable it globally. |
+| `per_page` | `1` / `2` / `4` / `6` / `9` | Number of photos per page. Defaults to one. |
+| `rotations` | Comma-separated `0` / `90` / `180` / `270` | Rotation in degrees for each photo. Defaults to zero for every photo. |
+| `name` | string | File name of the PDF created from multiple photos |
+| `number_up` | `1` / `2` / `4` / `6` / `9` / `16` | N-up. Omit `1`. |
 | `number_up_layout` | `lrtb` / `rltb` / `tblr` / `tbrl` | N-up order |
 | `page_border` | `single` / `none` | N-up borders |
 
@@ -352,7 +363,8 @@ Key-value table. Current keys are `retention_days` (`0` means keep forever), `sa
 | `settings_json` | TEXT | Frontend settings snapshot, JSON object up to 16 KB |
 | `created_at` / `updated_at` | TEXT | RFC3339 UTC |
 
-- Last settings live in browser localStorage under `print_settings_last`. They are written after successful standard printing and omit watermark content and page ranges. Named presets persist to the database. The shared guest account cannot use presets.
+- Last settings live in browser localStorage under `print_settings_last`. They are written after successful standard printing and omit watermark content and page ranges. Named presets persist to the database. The shared guest account cannot use personal presets.
+- The site default uses `settings.print_default_preset_id` to reference a preset shared by its administrator. On opening, the standard print page applies it before considering the browser's last settings. Reads require the preset to exist and still belong to an administrator. New visits use the latest settings from the shared preset. The default pre-fills the browser form. API callers supply their own parameters.
 - The server checks the object type and size. The field allowlist lives in `frontend/src/utils/print-settings.js::sanitizePrintSettings`. Applying a preset uses factory defaults for missing or invalid values. `/api/print` remains the authoritative validation boundary. Update the allowlist and `DEFAULT_PRINT_SETTINGS` when adding print parameters.
 - `driverOptions` holds queue-specific attribute/value pairs. Store it alongside `printerUri` and restore it only for that printer. When changing printers, clear the options and increment `driverRematchKey` so `PrinterMediaOptions` matches the paper again. `/api/print` rejects options from another queue.
 

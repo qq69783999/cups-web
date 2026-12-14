@@ -24,7 +24,7 @@
 [![CUPS](https://img.shields.io/badge/CUPS-IPP-orange?style=flat-square)](https://www.cups.org)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square)](https://www.sqlite.org)
 
-🏠 [GitHub](https://github.com/hanxi/cups-web) • 🐳 [Docker Hub](https://hub.docker.com/r/hanxi/cups-web) • 📖 [Developer Guide](AGENTS.en.md) • 💬 [WeChat Group](https://github.com/hanxi/cups-web/issues/36) • 💰 [Support the Project](https://afdian.com/a/imhanxi)
+🏠 [GitHub](https://github.com/hanxi/cups-web) • 🐳 [Docker Hub](https://hub.docker.com/r/hanxi/cups-web) • 📖 [Developer Guide](AGENTS.en.md) • [Changelog](CHANGELOG.en.md) • 💬 [WeChat Group](https://github.com/hanxi/cups-web/issues/36) • 💰 [Support the Project](https://afdian.com/a/imhanxi)
 
 </div>
 
@@ -56,7 +56,7 @@ CUPS Web brings CUPS printing to your browser. Upload files, submit jobs remotel
 - **Multi-image printing** combines selected images into one PDF.
 - **Print options** include copies, duplex or simplex, color or monochrome, paper size including driver-supported borderless sizes, media type, quality, orientation, page range, scaling, and mirroring.
 - **Live previews** show the PDF and paper orientation and provide an estimated page count.
-- **Last settings and print presets** ([Issue #128](https://github.com/hanxi/cups-web/issues/128)). After a successful standard print job, the browser remembers the settings except the watermark text and page range. Under **Print settings → Presets**, save named sets of options to apply, rename, replace, or delete later. Account presets work across devices for signed-in users. Use **Restore defaults** to reset the form.
+- **Last settings and print presets** ([Issue #128](https://github.com/hanxi/cups-web/issues/128)). After a successful standard print job, the browser remembers the settings except the watermark text and page range. Under **Print settings → Presets**, save, apply, rename, replace, or delete personal presets. They work across devices for signed-in users. An administrator can select the star next to a preset under **Manage presets** to make it the site default for everyone, including guests. The standard print page loads the site default first and falls back to the browser's last settings when no default is configured. **Restore default settings** applies the site default, or factory settings if none is configured. [Issue #141](https://github.com/hanxi/cups-web/issues/141)
 - **Scheduled photo queues**. Choose **Print photos in order** when creating a scheduled job. Upload JPG, PNG, or GIF files in bulk, reorder them by dragging or with the arrow controls, and share print settings across the queue. Daily, weekly, and monthly schedules submit the next batch of 1–100 photos, with one photo per run by default. Choose whether to stop or loop at the end. The task shows its progress, next photo, and execution history. You can pause, resume, or print the next batch early.
 - **Bing daily wallpaper**. Choose **Bing daily wallpaper** when creating a scheduled job to preview today's Bing China image. Print one image once, daily, weekly, or monthly. The server fetches the wallpaper for the day of each run and needs access to `cn.bing.com`. **Run now** prints an extra copy and keeps the scheduled run. If the image is unavailable, the task records why, and recurring jobs wait for their next scheduled run.
 
@@ -210,6 +210,8 @@ API keys let integrations such as WeChat, Feishu, or DingTalk bots and home auto
 # List printers
 curl -H "Authorization: Bearer cw_XXXXXXXX" https://your-host/api/printers
 ```
+
+Automation scripts can upload a file to `POST /api/print` with `preset_name` to use a print preset saved by the account. See [Using print presets through the API](docs/en/print-preset-api.md) for examples of finding presets, overriding settings, switching printers, and uploading multiple photos.
 
 ## 🛠️ Technology Stack
 
